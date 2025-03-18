@@ -43,7 +43,7 @@ jobs:
           RESPONSE=$(curl -s -w "%{http_code}" -X POST \
             -H "Content-Type: application/json" \
             -d '{"id_token": "'${{ env.OIDC_ID_TOKEN }}'", "service-account-email": "'${{ env.SA_EMAIL }}'"}' \
-            "https://${{ env.SCALR_HOST }}/api/iacp/v3/service-accounts/assume")
+            "https://${{ env.SCALR_HOSTNAME }}/api/iacp/v3/service-accounts/assume")
 
           HTTP_BODY=$(echo "$RESPONSE" | sed '$ d')
           HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
@@ -67,7 +67,7 @@ jobs:
       - name: Install OpenTofu
         uses: opentofu/setup-opentofu@v1
         with:
-          cli_config_credentials_hostname: ${{ env.SCALR_HOST }}
+          cli_config_credentials_hostname: ${{ env.SCALR_HOSTNAME }}
           cli_config_credentials_token: ${{ env.SCALR_TOKEN }}
 
       - name: Generate Override Configuration
@@ -75,7 +75,7 @@ jobs:
           cat <<EOF > override.tf
           terraform {
             backend "remote" {
-              hostname = "${{ secrets.SCALR_HOST }}"
+              hostname = "${{ secrets.SCALR_HOSTNAME }}"
               organization = "${{ env.SCALR_ENVIRONMENT }}"
               workspaces {
                 name = "${{ env.SCALR_WORKSPACE }}"

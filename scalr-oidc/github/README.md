@@ -120,6 +120,7 @@ env:
   SCALR_HOSTNAME: my-account.scalr.io
   SCALR_ENVIRONMENT: my-environment
   SCALR_WORKSPACE: my-environment
+  SA_EMAIL: assumed-account@my-account.scalr.io
 
 jobs:
   run-opentofu:
@@ -132,35 +133,38 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Generate GitHub Actions OIDC ID Token
         id: generate-oidc-token
         run: |
           RESPONSE=$(curl -s -X POST  -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL")
 
-          OIDC_ID_TOKEN=$(echo $RESPONSE | jq -r '.value')
+          OIDC_ID_TOKEN=$(echo "$RESPONSE" | jq -r '.value')
           
           if [ -z "$OIDC_ID_TOKEN" ] || [ "$OIDC_ID_TOKEN" == "null" ]; then
             echo "Error: Failed to retrieve OIDC token."
             exit 1
           fi
           
-          echo "OIDC_ID_TOKEN=$OIDC_ID_TOKEN" >> $GITHUB_ENV
+          echo "::add-mask::$OIDC_ID_TOKEN"
+          echo "OIDC_ID_TOKEN=$OIDC_ID_TOKEN" >> "$GITHUB_ENV"
           echo "OIDC_ID_TOKEN extracted successfully."
 
       - name: Exchange OIDC ID Token for Scalr Token
         id: exchange-token
         run: |
-          RESPONSE=$(curl -s -w "%{http_code}" -X POST \
+          PAYLOAD=$(jq -n --arg token "$OIDC_ID_TOKEN" --arg email "$SA_EMAIL" \
+            '{"id_token": $token, "service-account-email": $email}')
+
+          RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
             -H "Content-Type: application/json" \
-            -d '{"id_token": "'${{ env.OIDC_ID_TOKEN }}'", "service-account-email": "'${{ env.SA_EMAIL }}'"}' \
-            "https://${{ env.SCALR_HOSTNAME }}/api/iacp/v3/service-accounts/assume")
+            -d "$PAYLOAD" \
+            "https://$SCALR_HOSTNAME/api/iacp/v3/service-accounts/assume")
 
           HTTP_BODY=$(echo "$RESPONSE" | sed '$ d')
           HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
 
-          echo "Scalr Response: $HTTP_BODY"
           echo "HTTP Status Code: $HTTP_CODE"
 
           if [ "$HTTP_CODE" -ne 200 ]; then
@@ -173,11 +177,12 @@ jobs:
             exit 1
           fi
           
-          echo "SCALR_TOKEN=$SCALR_TOKEN" >> $GITHUB_ENV
+          echo "::add-mask::$SCALR_TOKEN"
+          echo "SCALR_TOKEN=$SCALR_TOKEN" >> "$GITHUB_ENV"
           echo "Scalr token retrieved successfully."
 
       - name: Install OpenTofu
-        uses: opentofu/setup-opentofu@v1
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           cli_config_credentials_hostname: ${{ env.SCALR_HOSTNAME }}
           cli_config_credentials_token: ${{ env.SCALR_TOKEN }}
@@ -188,9 +193,9 @@ jobs:
           terraform {
             backend "remote" {
               hostname = "${{ secrets.SCALR_HOSTNAME }}"
-              organization = "${{ env.SCALR_ENVIRONMENT }}"
+              organization = "$SCALR_ENVIRONMENT"
               workspaces {
-                name = "${{ env.SCALR_WORKSPACE }}"
+                name = "$SCALR_WORKSPACE"
               }
             }
           }

@@ -120,6 +120,7 @@ env:
   SCALR_HOSTNAME: my-account.scalr.io
   SCALR_ENVIRONMENT: my-environment
   SCALR_WORKSPACE: my-environment
+  SA_EMAIL: assumed-account@my-account.scalr.io
 
 jobs:
   run-opentofu:
@@ -132,7 +133,7 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Generate GitHub Actions OIDC ID Token
         id: generate-oidc-token
@@ -181,7 +182,7 @@ jobs:
           echo "Scalr token retrieved successfully."
 
       - name: Install OpenTofu
-        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           cli_config_credentials_hostname: ${{ env.SCALR_HOSTNAME }}
           cli_config_credentials_token: ${{ env.SCALR_TOKEN }}

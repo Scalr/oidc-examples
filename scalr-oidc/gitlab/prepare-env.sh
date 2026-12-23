@@ -2,7 +2,7 @@
 
 echo "Exchanging OIDC ID Token for Scalr Token..."
 
-RESPONSE=$(curl -sw "%{http_code}" -X POST \
+RESPONSE=$(curl -sw "\n%{http_code}" -X POST \
         -H "Content-Type: application/json" \
         -d '{"id_token": "'"${GITLAB_OIDC_TOKEN}"'", "service-account-email": "'"${SCALR_SA_EMAIL}"'"}' \
         "https://$SCALR_HOSTNAME/api/iacp/v3/service-accounts/assume")
